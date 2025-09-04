@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZAIN.NET Crypto Futures – LONG/SHORT (Client-only, Full Upgrade)</title>
+<script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#071024;--card:#0f1724;--muted:#9fb0c8;--text:#e6f2ff;--accent:#22c55e;--danger:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Roboto,Helvetica,Arial}
+.wrap{max-width:1200px;margin:14px auto;padding:12px}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:18px;margin:0}
+.controls{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;width:100%}
+.c{grid-column:auto/span 3}
+@media(max-width:900px){.c{grid-column:auto/span 6}}
+@media(max-width:600px){.c{grid-column:auto/span 12}}
+input,select,button{width:100%;padding:8px;border-radius:8px;border:1px solid #21324a;background:#071822;color:var(--text)}
+button{cursor:pointer}
+button.primary{background:linear-gradient(180deg,#0b6b4f,#0a5a42);border:none;color:#e9fff1}
+.grid{display:grid;grid-template-columns:1fr 420px;gap:12px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:12px;padding:12px;border:1px solid #122033}
+#chart{height:360px}
+.list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+@media(max-width:980px){.list{grid-template-columns:1fr}}
+.coin{padding:10px;border-radius:10px;border:1px solid #17283a;background:linear-gradient(180deg,#071422,#081826);display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px}
+.pill.long{background:#063;color:#bfffe0}
+.pill.short{background:#600;color:#ffdede}
+.pill.neutral{background:#30343a;color:#cbd5e1}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12px;color:#9fb0c8}
+.kpi{display:flex;gap:8px;flex-wrap:wrap}
+.kpi .box{background:#071826;padding:8px;border-radius:8px;border:1px solid #123045}
+.history{max-height:240px;overflow:auto;font-size:13px;white-space:pre-wrap}
+.footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+button.small{padding:6px 8px;font-size:13px}
+.warn{color:#ffcf66}
+.signal-desc{font-size:12px;color:#a0c0ff;margin-top:2px}
+.toggle-box{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.toggle-box label{display:flex;align-items:center;gap:4px}
+/* Pop-up */
+#popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#0f1724;color:#e6f2ff;padding:20px;border-radius:12px;border:2px solid #22c55e;display:none;z-index:999;max-width:400px;}
+#popup button{margin-top:12px;padding:6px 12px;background:#22c55e;border:none;border-radius:8px;color:#071024;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>ZAIN.NET Crypto Futures – WA (085231176597)</h1>
+<div class="small muted">Futures USDT-M • EMA/RSI/MACD/BB • Fibonacci • Multi-TF • Candle Pattern • ATR TP/SL • Golden Cross • Chart • History • MM</div>
+</header>
+
+<section class="card controls" style="margin-bottom:12px">
+<div class="c"><label>Timeframe<select id="tf"><option>1m</option><option>5m</option><option selected>1h</option><option>4h</option><option>1d</option></select></label></div>
+<div class="c"><label>Jumlah candle<input id="limit" type="number" min="50" max="1000" value="300"></label></div>
+<div class="c"><label>Top N USDT<input id="topN" type="number" min="5" max="100" value="20"></label></div>
+<div class="c"><label>Modal (USD)<input id="capital" type="number" value="1000"></label></div>
+<div class="c"><label>Risk (%)<input id="risk" type="number" step="0.1" value="1.0"></label></div>
+<div class="c"><label>Filter<select id="filter"><option value="all">Semua</option><option value="long">LONG</option><option value="short">SHORT</option></select></label></div>
+<div class="c"><label>Sort<select id="sort"><option value="volume">Volume</option><option value="change">%Change</option><option value="score">Score</option><option value="symbol">Symbol</option></select></label></div>
+<div class="c"><label>Search<input id="search" placeholder="BTC, ETH..." /></label></div>
+
+<div class="c" style="grid-column:span 12">
+  <div class="toggle-box">
+    <label><input type="checkbox" id="useEMA" checked>EMA</label>
+    <label><input type="checkbox" id="useRSI" checked>RSI</label>
+    <label><input type="checkbox" id="useMACD" checked>MACD</label>
+    <label><input type="checkbox" id="useBB" checked>BB</label>
+    <label><input type="checkbox" id="useFIB" checked>Fibonacci</label>
+    <label><input type="checkbox" id="usePattern" checked>Candle Pattern</label>
+    <label><input type="checkbox" id="useATR" checked>ATR TP/SL</label>
+    <label><input type="checkbox" id="useVolume" checked>Volume Filter</label>
+  </div>
+</div>
+
+<div class="c"><button class="primary" id="startBtn">Start Scan</button></div>
+<div class="c"><button id="stopBtn">Stop</button></div>
+</section>
+
+<div class="grid">
+<div>
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div class="kpi" id="kpis"></div>
+<div><span class="small muted">Status: </span><span id="status" class="small">Idle</span></div>
+</div>
+<div id="list" class="list" style="margin-top:12px"></div>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h3>History</h3>
+<div id="history" class="history muted"></div>
+</div>
+</div>
+
+<div>
+<div class="card">
+<h3>Chart</h3>
+<div id="chart"></div>
+<div id="chartInfo" class="small muted" style="margin-top:8px"></div>
+</div>
+<div class="card" style="margin-top:12px">
+<h3>Logs</h3>
+<div id="log" class="small muted" style="max-height:160px;overflow:auto"></div>
+</div>
+</div>
+</div>
+
+<div class="footer">DYOR. Ini hanya analisa otomatis, bisa salah. Gunakan sebagai referensi.</div>
+</div>
+
+<!-- Pop-up -->
+<div id="popup">
+<div id="popupContent"></div>
+<button id="popupClose">Close</button>
+</div>
+
+<script>
+// ===== UTILITIES =====
+const DOM=s=>document.querySelector(s);
+const fmt=(n,d=2)=>Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function log(msg){const l=DOM('#log');l.innerText+=msg+'\\n';l.scrollTop=l.scrollHeight;}
+
+// ===== ALARM & POP-UP =====
+const alarmSound=new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
+let activeSignals=new Set();
+
+function showPopup(title,msg,symbol){
+  if(activeSignals.has(symbol)) return; // 1 pop-up per signal
+  activeSignals.add(symbol);
+  const popup=DOM('#popup');
+  DOM('#popupContent').innerHTML=`<strong>${title}</strong><br>${msg}`;
+  popup.style.display='block';
+  alarmSound.loop=true;
+  alarmSound.play();
+}
+
+// Close pop-up
+DOM('#popupClose').onclick=()=>{
+  DOM('#popup').style.display='none';
+  alarmSound.pause();
+  alarmSound.currentTime=0;
+}
+
+// ===== FETCH UTILITY =====
+async function tryFetch(url){
+  const proxy='https://api.allorigins.win/raw?url=';
+  try{let r=await fetch(url);if(!r.ok) throw 0;return await r.json();}
+  catch{return await fetch(proxy+encodeURIComponent(url)).then(r=>r.json());}
+}
+
+// ===== INDICATORS =====
+function SMA(data,p){let out=[],s=0;for(let i=0;i<data.length;i++){s+=data[i];if(i>=p)s-=data[i-p];out.push(i>=p-1?s/p:null);}return out;}
+function EMA(data,p){let out=[],k=2/(p+1),prev=null;for(let i=0;i<data.length;i++){prev=prev===null?data[i]:(data[i]-prev)*k+prev;out.push(prev);}return out;}
+function RSI(closes,p=14){let out=Array(closes.length).fill(null),g=0,l=0;for(let i=1;i<closes.length;i++){let d=closes[i]-closes[i-1],gg=Math.max(d,0),ll=Math.max(-d,0);if(i<=p){g+=gg;l+=ll;if(i===p){let rs=g/Math.max(l,1e-9);out[i]=100-100/(1+rs);}}else{g=(g*(p-1)+gg)/p;l=(l*(p-1)+ll)/p;let rs=g/Math.max(l,1e-9);out[i]=100-100/(1+rs);}}return out;}
+function MACD(closes,f=12,s=26,sig=9){let emaF=EMA(closes,f),emaS=EMA(closes,s);let macd=emaF.map((v,i)=>v-emaS[i]);let sigL=EMA(macd,sig);return {macd,sig:sigL,hist:macd.map((v,i)=>v-sigL[i])};}
+function BB(closes,p=20,mul=2){let sma=SMA(closes,p);return closes.map((c,i)=>{if(i<p-1)return null;let sd=Math.sqrt(closes.slice(i-p+1,i+1).reduce((a,b)=>a+(b-sma[i])**2,0)/p);return {upper:sma[i]+mul*sd,lower:sma[i]-mul*sd};});}
+function ATR(klines,p=14){let trs=[];for(let i=1;i<klines.length;i++){let h=+klines[i][2],l=+klines[i][3],c=+klines[i-1][4];trs.push(Math.max(h-l,Math.abs(h-c),Math.abs(l-c)));}let out=[];for(let i=0;i<trs.length;i++){if(i<p-1){out.push(null);}else{out.push(trs.slice(i-p+1,i+1).reduce((a,b)=>a+b,0)/p);}}return out;}
+function isEngulfing(klines,i){if(i<1) return false;let prevOpen=+klines[i-1][1],prevClose=+klines[i-1][4]; let open=+klines[i][1],close=+klines[i][4];return (close>open && prevClose<prevOpen && close>prevOpen && open<prevClose) || (close<open && prevClose>prevOpen && close<prevOpen && open>prevClose);}
+function isPinBar(klines,i){if(i<0) return false; let o=+klines[i][1],h=+klines[i][2],l=+klines[i][3],c=+klines[i][4]; let body=Math.abs(c-o); let upper=h-Math.max(o,c),lower=Math.min(o,c)-l; return (upper>body*2 && lower<body*0.3) || (lower>body*2 && upper<body*0.3);}
+</script>
+</body>
+</html>
